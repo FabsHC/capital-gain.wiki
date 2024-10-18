@@ -1,0 +1,455 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>handlers: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">capital-gain/cmd/app/handlers/terminal_handler.go (100.0%)</option>
+				
+				<option value="file1">capital-gain/cmd/app/main.go (0.0%)</option>
+				
+				<option value="file2">capital-gain/internal/config/register.go (100.0%)</option>
+				
+				<option value="file3">capital-gain/internal/models/capital_gain.go (100.0%)</option>
+				
+				<option value="file4">capital-gain/internal/models/operation.go (100.0%)</option>
+				
+				<option value="file5">capital-gain/internal/services/buy_operation.go (100.0%)</option>
+				
+				<option value="file6">capital-gain/internal/services/sell_operation.go (100.0%)</option>
+				
+				<option value="file7">capital-gain/internal/services/tax_calculation.go (100.0%)</option>
+				
+				<option value="file8">capital-gain/internal/utils/math_utils.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package handlers
+
+import (
+        "bufio"
+        "capital-gain/internal/models"
+        "capital-gain/internal/services"
+        "encoding/json"
+        "io"
+        "os"
+)
+
+type TerminalHandler interface {
+        Execute(reader io.Reader)
+}
+
+type terminalHandler struct {
+        buyOperation   services.BuyOperation
+        sellOperation  services.SellOperation
+        taxCalculation services.TaxCalculation
+}
+
+func NewTerminalHandler(
+        buyOperation services.BuyOperation,
+        sellOperation services.SellOperation,
+        taxCalculation services.TaxCalculation) TerminalHandler <span class="cov8" title="1">{
+        return &amp;terminalHandler{
+                buyOperation:   buyOperation,
+                sellOperation:  sellOperation,
+                taxCalculation: taxCalculation,
+        }
+}</span>
+
+func (t terminalHandler) Execute(reader io.Reader) <span class="cov8" title="1">{
+        scanner := bufio.NewScanner(reader)
+        taxCalculation := services.NewTaxCalculation(services.NewBuyOperation(), services.NewSellOperation())
+
+        for scanner.Scan() </span><span class="cov8" title="1">{
+                var capitalGainInputs []models.CapitalGainInput
+
+                _ = json.Unmarshal([]byte(scanner.Text()), &amp;capitalGainInputs)
+
+                capitalGainOutputs := taxCalculation.Execute(capitalGainInputs)
+
+                _ = json.NewEncoder(os.Stdout).Encode(capitalGainOutputs)
+        }</span>
+
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package main
+
+import (
+        "capital-gain/cmd/app/handlers"
+        "capital-gain/internal/config"
+        "os"
+)
+
+func main() <span class="cov0" title="0">{
+        register := config.NewRegister()
+
+        terminalHandler := handlers.NewTerminalHandler(
+                register.BuyOperation,
+                register.SellOperation,
+                register.TaxCalculation)
+
+        terminalHandler.Execute(os.Stdin)
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package config
+
+import (
+        "capital-gain/internal/services"
+)
+
+type Register struct {
+        BuyOperation   services.BuyOperation
+        SellOperation  services.SellOperation
+        TaxCalculation services.TaxCalculation
+}
+
+func NewRegister() *Register <span class="cov8" title="1">{
+        buyOperation := services.NewBuyOperation()
+        sellOperation := services.NewSellOperation()
+        taxCalculation := services.NewTaxCalculation(buyOperation, sellOperation)
+        return &amp;Register{
+                BuyOperation:   buyOperation,
+                SellOperation:  sellOperation,
+                TaxCalculation: taxCalculation,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package models
+
+import (
+        "capital-gain/internal/utils"
+)
+
+type (
+        CapitalGainInput struct {
+                Operation OperationType `json:"operation"`
+                UnitCost  float64       `json:"unit-cost"`
+                Quantity  uint          `json:"quantity"`
+        }
+
+        CapitalGainOutput struct {
+                Tax *float64 `json:"tax,omitempty"`
+        }
+
+        OperationType string
+)
+
+const (
+        BUY_OPERATION  OperationType = "buy"
+        SELL_OPERATION OperationType = "sell"
+)
+
+func (c *CapitalGainInput) GetTotalCost(price float64) float64 <span class="cov8" title="1">{
+        return float64(c.Quantity) * price
+}</span>
+
+func NewCapitalGainInput(operation OperationType, unitCost float64, quantity uint) *CapitalGainInput <span class="cov8" title="1">{
+        return &amp;CapitalGainInput{
+                Operation: operation,
+                UnitCost:  unitCost,
+                Quantity:  quantity,
+        }
+}</span>
+
+func NewCapitalGainOutput(gains float64) *CapitalGainOutput <span class="cov8" title="1">{
+        tax := gains * 0.2
+        formattedTax := utils.RoundTwoDecimals(tax, 2)
+        return &amp;CapitalGainOutput{
+                Tax: &amp;formattedTax,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package models
+
+import "capital-gain/internal/utils"
+
+type (
+        StocksInfo struct {
+                AveragePrice float64
+                Shares       uint
+        }
+
+        Profit struct {
+                Losses float64
+                Gains  float64
+        }
+)
+
+func (s *StocksInfo) AddShares(shares uint) <span class="cov8" title="1">{
+        s.Shares += shares
+}</span>
+
+func (s *StocksInfo) SubtractShares(shares uint) <span class="cov8" title="1">{
+        s.Shares -= shares
+}</span>
+
+func (s *StocksInfo) CalculateNewAverageSharePrice(operation CapitalGainInput) <span class="cov8" title="1">{
+        s.AveragePrice = utils.CalculateAverageSharePrice(
+                s.Shares,
+                operation.Quantity,
+                s.AveragePrice,
+                operation.UnitCost)
+}</span>
+
+func (p *Profit) AddLosses(loss float64) <span class="cov8" title="1">{
+        p.Losses += loss
+}</span>
+
+func (p *Profit) SubtractLosses() <span class="cov8" title="1">{
+        if p.Gains &gt; p.Losses </span><span class="cov8" title="1">{
+                p.Gains -= p.Losses
+                p.Losses -= p.Gains
+        }</span> else<span class="cov8" title="1"> {
+                p.Losses -= p.Gains
+                p.Gains = utils.ZERO
+        }</span>
+        <span class="cov8" title="1">if p.Losses &lt; utils.ZERO </span><span class="cov8" title="1">{
+                p.Losses = utils.ZERO
+        }</span>
+}
+
+func NewStocksInfo() *StocksInfo <span class="cov8" title="1">{
+        return &amp;StocksInfo{
+                AveragePrice: utils.ZERO,
+                Shares:       utils.ZERO,
+        }
+}</span>
+
+func NewProfit() *Profit <span class="cov8" title="1">{
+        return &amp;Profit{
+                Losses: utils.ZERO,
+                Gains:  utils.ZERO,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package services
+
+import (
+        "capital-gain/internal/models"
+)
+
+type BuyOperation interface {
+        Execute(purchase *models.StocksInfo, operation models.CapitalGainInput)
+}
+
+type buyOperation struct{}
+
+func NewBuyOperation() BuyOperation <span class="cov8" title="1">{
+        return &amp;buyOperation{}
+}</span>
+
+func (bo *buyOperation) Execute(stocksInfo *models.StocksInfo, operation models.CapitalGainInput) <span class="cov8" title="1">{
+        stocksInfo.CalculateNewAverageSharePrice(operation)
+        stocksInfo.AddShares(operation.Quantity)
+}</span>
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package services
+
+import (
+        "capital-gain/internal/models"
+        "capital-gain/internal/utils"
+)
+
+type SellOperation interface {
+        Execute(purchase *models.StocksInfo, sale *models.Profit, operation models.CapitalGainInput)
+}
+
+type sellOperation struct{}
+
+func NewSellOperation() SellOperation <span class="cov8" title="1">{
+        return &amp;sellOperation{}
+}</span>
+
+func (so *sellOperation) Execute(stocksInfo *models.StocksInfo, profit *models.Profit, operation models.CapitalGainInput) <span class="cov8" title="1">{
+        unitCostTotal := operation.GetTotalCost(operation.UnitCost)
+        averagePriceTotal := operation.GetTotalCost(stocksInfo.AveragePrice)
+        stocksInfo.SubtractShares(operation.Quantity)
+
+        if operation.UnitCost == stocksInfo.AveragePrice </span><span class="cov8" title="1">{
+                profit.Gains = utils.ZERO
+                return
+        }</span>
+
+        <span class="cov8" title="1">if operation.UnitCost &lt; stocksInfo.AveragePrice </span><span class="cov8" title="1">{
+                profit.AddLosses(averagePriceTotal - unitCostTotal)
+                profit.Gains = utils.ZERO
+                return
+        }</span>
+
+        <span class="cov8" title="1">profit.Gains = unitCostTotal - averagePriceTotal
+        profit.SubtractLosses()</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package services
+
+import (
+        "capital-gain/internal/models"
+        "capital-gain/internal/utils"
+)
+
+type TaxCalculation interface {
+        Execute(operations []models.CapitalGainInput) []*models.CapitalGainOutput
+}
+
+type (
+        taxCalculation struct {
+                buyOperation  BuyOperation
+                sellOperation SellOperation
+        }
+)
+
+func NewTaxCalculation(buyOperation BuyOperation, sellOperation SellOperation) TaxCalculation <span class="cov8" title="1">{
+        return &amp;taxCalculation{
+                buyOperation:  buyOperation,
+                sellOperation: sellOperation,
+        }
+}</span>
+
+func (tc *taxCalculation) Execute(operations []models.CapitalGainInput) []*models.CapitalGainOutput <span class="cov8" title="1">{
+        var taxes []*models.CapitalGainOutput
+        stocksInfo := models.NewStocksInfo()
+        profit := models.NewProfit()
+
+        for _, operation := range operations </span><span class="cov8" title="1">{
+                var tax *models.CapitalGainOutput
+
+                switch operation.Operation </span>{
+                case models.BUY_OPERATION:<span class="cov8" title="1">
+                        tc.buyOperation.Execute(stocksInfo, operation)
+                        tax = models.NewCapitalGainOutput(utils.ZERO)</span>
+
+                case models.SELL_OPERATION:<span class="cov8" title="1">
+                        tc.sellOperation.Execute(stocksInfo, profit, operation)
+                        tax = models.NewCapitalGainOutput(getSalesGains(profit, operation))</span>
+                }
+
+                <span class="cov8" title="1">taxes = append(taxes, tax)</span>
+        }
+
+        <span class="cov8" title="1">return taxes</span>
+}
+
+func getSalesGains(sale *models.Profit, operation models.CapitalGainInput) float64 <span class="cov8" title="1">{
+        if operation.GetTotalCost(operation.UnitCost) &lt;= 20000 </span><span class="cov8" title="1">{
+                return utils.ZERO
+        }</span>
+
+        <span class="cov8" title="1">return sale.Gains</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package utils
+
+import "math"
+
+func CalculateAverageSharePrice(totalStocks, stocksPurchased uint, actualAveragePrice, purchasePrice float64) float64 <span class="cov8" title="1">{
+        totalStocksFloat := float64(totalStocks)
+        stocksPurchasedFloat := float64(stocksPurchased)
+        average := ((totalStocksFloat * actualAveragePrice) + (stocksPurchasedFloat * purchasePrice)) / (totalStocksFloat + stocksPurchasedFloat)
+        return RoundTwoDecimals(average, 2)
+}</span>
+
+func RoundTwoDecimals(value float64, precision uint) float64 <span class="cov8" title="1">{
+        ratio := math.Pow(10, float64(precision))
+        return math.Round(value*ratio) / ratio
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
